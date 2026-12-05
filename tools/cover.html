@@ -1,0 +1,68 @@
+<!doctype html>
+<html><head><meta charset="utf-8">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Bungee&display=swap">
+<style>html,body{margin:0;height:100%;overflow:hidden;background:#7cc35b}canvas{display:block}</style>
+</head><body><canvas id="c"></canvas>
+<script>
+const cv = document.getElementById('c'), ctx = cv.getContext('2d');
+const W = innerWidth, H = innerHeight; cv.width = W; cv.height = H;
+const C = { asphalt: '#3b3f4a', grass: '#7cc35b', paint: '#fff7e0', yellow: '#ffd23f', red: '#ff4d4d', ink: '#1d1f26', curb: '#d9d4c7' };
+const F = '"Bungee", "Arial Black", Impact, sans-serif';
+function rr(x, y, w, h, r) { ctx.beginPath(); ctx.roundRect(x, y, w, h, r); }
+function car(x, y, len, wid, color, rot, brake) {
+  ctx.save(); ctx.translate(x, y); ctx.rotate(rot);
+  ctx.fillStyle = 'rgba(0,0,0,.25)'; rr(-wid/2+4, -len/2+6, wid, len, wid*.28); ctx.fill();
+  ctx.fillStyle = C.ink;
+  for (const sy of [-len/2+len*.2, len/2-len*.28]) { rr(-wid/2-wid*.1, sy, wid*.18, len*.2, 3); ctx.fill(); rr(wid/2-wid*.08, sy, wid*.18, len*.2, 3); ctx.fill(); }
+  ctx.fillStyle = color; rr(-wid/2, -len/2, wid, len, wid*.28); ctx.fill();
+  ctx.fillStyle = 'rgba(255,255,255,.18)'; rr(-wid/2+wid*.1, -len/2+wid*.1, wid*.8, len*.35, wid*.2); ctx.fill();
+  ctx.fillStyle = '#26303d'; rr(-wid/2+wid*.14, -len/2+len*.18, wid*.72, len*.2, wid*.14); ctx.fill();
+  rr(-wid/2+wid*.14, len/2-len*.24, wid*.72, len*.12, wid*.1); ctx.fill();
+  ctx.fillStyle = '#fff6c2'; ctx.fillRect(-wid/2+wid*.1, -len/2, wid*.2, len*.06); ctx.fillRect(wid/2-wid*.3, -len/2, wid*.2, len*.06);
+  ctx.fillStyle = brake ? '#ff2a2a' : '#a33'; ctx.fillRect(-wid/2+wid*.1, len/2-len*.06, wid*.25, len*.06); ctx.fillRect(wid/2-wid*.35, len/2-len*.06, wid*.25, len*.06);
+  if (brake) { ctx.fillStyle = 'rgba(255,40,40,.35)'; ctx.beginPath(); ctx.arc(-wid/2+wid*.22, len/2+len*.04, wid*.25, 0, 7); ctx.arc(wid/2-wid*.22, len/2+len*.04, wid*.25, 0, 7); ctx.fill(); }
+  ctx.restore();
+}
+function txt(s, x, y, size, color, align = 'center') {
+  ctx.font = size + 'px ' + F; ctx.textAlign = align; ctx.textBaseline = 'middle';
+  ctx.lineJoin = 'round'; ctx.lineWidth = size * .2; ctx.strokeStyle = C.ink; ctx.strokeText(s, x, y);
+  ctx.fillStyle = color; ctx.fillText(s, x, y);
+}
+function scene(cx, top, h) {
+  const u = h / 640, rw = 150 * u;
+  ctx.fillStyle = C.curb; ctx.fillRect(cx - rw/2 - 7*u, top - 10, rw + 14*u, h + 20);
+  ctx.fillStyle = C.asphalt; ctx.fillRect(cx - rw/2, top - 10, rw, h + 20);
+  ctx.fillStyle = 'rgba(255,247,224,.35)'; for (let y = top + 330*u; y < top + h; y += 46*u) ctx.fillRect(cx - 2*u, y, 4*u, 22*u);
+  const ty = top + 200*u, L = 90*u;
+  ctx.fillStyle = 'rgba(255,210,63,.18)'; ctx.fillRect(cx - 28*u, ty - L/2, 56*u, L);
+  ctx.fillStyle = C.paint; ctx.fillRect(cx - 32*u, ty - L/2 - 3*u, 64*u, 5*u); ctx.fillRect(cx - 32*u, ty + L/2 - 2*u, 64*u, 5*u);
+  ctx.fillRect(cx - 32*u, ty - L/2, 5*u, L); ctx.fillRect(cx + 27*u, ty - L/2, 5*u, L);
+  ctx.fillStyle = C.yellow; ctx.fillRect(cx - 46*u, ty - 2*u, 10*u, 4*u); ctx.fillRect(cx + 36*u, ty - 2*u, 10*u, 4*u);
+  car(cx + 6*u, ty - L/2 - 40*u, 54*u, 30*u, '#8a8f9c', 0.12, false);
+  // skids
+  ctx.fillStyle = 'rgba(20,20,20,.55)';
+  for (let y = ty + 30*u; y < ty + 200*u; y += 5*u) { ctx.fillRect(cx - 17*u, y, 5*u, 3*u); ctx.fillRect(cx + 12*u, y, 5*u, 3*u); }
+  car(cx, ty + 2*u, 56*u, 31*u, '#ff6b3d', 0, true);
+  // sparkle
+  ctx.fillStyle = C.yellow;
+  for (let i = 0; i < 18; i++) { const a = i / 18 * Math.PI * 2, r = (70 + (i % 3) * 18) * u; ctx.fillRect(cx + Math.cos(a) * r, ty + Math.sin(a) * r * .8, 6*u, 6*u); }
+  return { ty, u };
+}
+function draw() {
+  ctx.fillStyle = C.grass; ctx.fillRect(0, 0, W, H);
+  ctx.fillStyle = 'rgba(255,255,255,.07)'; for (let y = 0; y < H; y += H / 14) ctx.fillRect(0, y, W, H / 28);
+  if (W / H > 1.3) {
+    const s = scene(W * 0.3, 0, H);
+    const tx = W * 0.68;
+    txt('SLIDE', tx, H * 0.36, H * 0.2, C.yellow);
+    txt('PARK', tx, H * 0.58, H * 0.2, C.paint);
+    txt('PERFECT!', W * 0.3, s.ty + 150 * s.u, H * 0.075, C.yellow);
+  } else {
+    const s = scene(W / 2, H * 0.08, H * 0.92);
+    txt('SLIDE', W / 2, H * 0.6, W * 0.2, C.yellow);
+    txt('PARK', W / 2, H * 0.6 + W * 0.21, W * 0.2, C.paint);
+  }
+  document.title = 'ready';
+}
+document.fonts.load('80px Bungee').then(draw, draw);
+</script></body></html>

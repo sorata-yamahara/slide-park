@@ -40,6 +40,9 @@ body {
   const cv = document.getElementById('game');
   const ctx = cv.getContext('2d');
   const reduceMotion = matchMedia('(prefers-reduced-motion: reduce)').matches;
+  // ?demo plays itself (used to record trailers)
+  const DEMO = /demo/.test(location.search + location.hash);
+  const DEMO_ERR = [0, 6, null, 0, -9, 0, 3, null, 0];
   const C = { asphalt: '#3b3f4a', asphaltWet: '#2f4256', ice: '#cfe9f5', grass: '#7cc35b', paint: '#fff7e0', yellow: '#ffd23f', red: '#ff4d4d', ink: '#1d1f26', curb: '#d9d4c7' };
   const CAR_COLORS = ['#ff6b3d', '#3d8bff', '#ffd23f', '#2ec4a6', '#e84393', '#a06bff'];
 
@@ -120,7 +123,7 @@ body {
   function newGame() {
     S = { mode: 'title', level: 1, score: 0, lives: 3, combo: 0, t: 0 };
     setupLevel();
-    S.mode = 'title';
+    S.mode = DEMO ? 'drive' : 'title';
   }
   function setupLevel() {
     const n = S.level;
@@ -199,6 +202,10 @@ body {
     S.t += dt;
     const c = S.car, ob = S.ob;
     if (S.mode === 'drive') {
+      if (DEMO && !c.braking) {
+        const e = DEMO_ERR[(S.level + S.lives * 3) % DEMO_ERR.length];
+        if (e !== null && c.y - (S.ty + e) <= c.v * c.v / (2 * SURFACES[S.surf].decel)) { c.braking = true; squealStart(); }
+      }
       if (c.braking) {
         const v0 = c.v;
         c.v = Math.max(0, c.v - SURFACES[S.surf].decel * dt);
@@ -217,6 +224,7 @@ body {
         finish('crash');
       }
     } else if (S.mode === 'result' || S.mode === 'over') {
+      if (DEMO && S.t - (S.mode === 'over' ? S.overAt : S.resultAt) > 1.3) press();
       if (c.v > 0) { c.v = Math.max(0, c.v - 300 * dt); c.y -= c.v * dt; c.x += c.vx * dt; c.rot += c.vx * 0.002 * dt * 10; }
     }
     if (ob.hit) {
